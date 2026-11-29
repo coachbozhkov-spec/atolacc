@@ -152,6 +152,26 @@ const SECURITY = {
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY',
   'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; connect-src 'self'",
 };
+/* gzip за текстови отговори (HTML, CSS, JS, SVG, JSON): ~5 пъти по-малко данни за телефона */
+const zlib = require('zlib');
+const ZIPPABLE = /text\/|javascript|json|svg|xml/;
+function gzipify(req, res) {
+  if (!/\bgzip\b/.test(req.headers['accept-encoding'] || '')) return;
+  const writeHead = res.writeHead.bind(res), end = res.end.bind(res);
+  let pending = null;
+  res.writeHead = (status, headers = {}) => { pending = [status, headers]; return res; };
+  res.end = (body, ...rest) => {
+    if (!pending) return end(body, ...rest);
+    const [status, headers] = pending; pending = null;
+    const type = headers['Content-Type'] || '';
+    if (req.method === 'HEAD' || body == null || !ZIPPABLE.test(type) || headers['Content-Encoding'] || Buffer.byteLength(body) < 1024) {
+      writeHead(status, headers); return end(body, ...rest);
+    }
+    const { 'Content-Length': _len, ...rest2 } = headers;
+    writeHead(status, { ...rest2, 'Content-Encoding': 'gzip', 'Vary': 'Accept-Encoding' });
+    return end(zlib.gzipSync(body));
+  };
+}
 async function serveStatic(req, res) {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p.endsWith('/')) p += 'index.html';
@@ -172,6 +192,7 @@ const blogRoute = require('./blog')({ DATA, PUBLIC, readList, writeList, locked,
 /* ---------- Маршрути ---------- */
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
+  gzipify(req, res);
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   try {
     if (url.pathname === '/healthz') return json(res, 200, { ok: true });

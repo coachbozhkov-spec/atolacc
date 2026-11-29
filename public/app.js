@@ -23,14 +23,23 @@
   if (dock) {
     let closed = false, pulseT = null;
     try { closed = sessionStorage.getItem('dockClosed') === '1'; } catch {}
-    dock.hidden = false; dock.classList.add('away');
+    dock.hidden = false; dock.classList.add('away'); document.body.classList.add('has-dock');
+    /* Скрива се, докато се попълва форма (иначе покрива долните полета и бутона) */
+    const forms = $$('#bookingForm, #contactForm'); const onForm = new Set();
+    let typing = false;
     const show = () => {
       if (closed) return;
-      const want = window.scrollY > 420;
+      const want = window.scrollY > 420 && !onForm.size && !typing;
       dock.classList.toggle('away', !want);
       if (want && !pulseT && !dock.classList.contains('pulse')) pulseT = setTimeout(() => dock.classList.add('pulse'), 4000);
       if (!want) { clearTimeout(pulseT); pulseT = null; dock.classList.remove('pulse'); }
     };
+    if ('IntersectionObserver' in window) {
+      const fo = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? onForm.add(e.target) : onForm.delete(e.target)); show(); }, { rootMargin: '0px 0px -12% 0px' });
+      forms.forEach(f => fo.observe(f));
+    }
+    document.addEventListener('focusin', e => { if (e.target.matches('input,select,textarea') && !e.target.closest('dialog')) { typing = true; show(); } });
+    document.addEventListener('focusout', () => { typing = false; setTimeout(show, 50); });
     window.addEventListener('scroll', show, { passive: true }); show();
     $('#dockClose').addEventListener('click', () => {
       closed = true; dock.classList.add('away'); clearTimeout(pulseT);
