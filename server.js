@@ -30,23 +30,8 @@ async function writeList(name, list) {
   await fsp.rename(tmp, file);
 }
 
-/* ---------- Известие по имейл (по желание, през SMTP на Microsoft 365) ---------- */
-let mailer = null;
-if (process.env.SMTP_HOST && process.env.SMTP_USER) {
-  try {
-    mailer = require('nodemailer').createTransport({
-      host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT) || 587, secure: false,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    });
-  } catch { console.warn('nodemailer липсва: известията по имейл са изключени.'); }
-}
-async function notify(subject, lines) {
-  const text = lines.filter(Boolean).join('\n');
-  if (!mailer) return console.log(`[известие] ${subject}\n${text}\n`);
-  try {
-    await mailer.sendMail({ from: process.env.SMTP_USER, to: process.env.NOTIFY_TO || process.env.SMTP_USER, subject, text });
-  } catch (e) { console.error('Имейлът не беше изпратен:', e.message); }
-}
+/* ---------- Известие по имейл (Microsoft Graph или SMTP, виж mailer.js) ---------- */
+const notify = require('./mailer').createNotifier();
 
 /* ---------- Ограничение на заявките: 5 на 10 минути от един IP ---------- */
 const hits = new Map();
