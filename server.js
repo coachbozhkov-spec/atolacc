@@ -30,23 +30,8 @@ async function writeList(name, list) {
   await fsp.rename(tmp, file);
 }
 
-/* ---------- Известие по имейл (по желание, през SMTP на Microsoft 365) ---------- */
-let mailer = null;
-if (process.env.SMTP_HOST && process.env.SMTP_USER) {
-  try {
-    mailer = require('nodemailer').createTransport({
-      host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT) || 587, secure: false,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-    });
-  } catch { console.warn('nodemailer липсва: известията по имейл са изключени.'); }
-}
-async function notify(subject, lines) {
-  const text = lines.filter(Boolean).join('\n');
-  if (!mailer) return console.log(`[известие] ${subject}\n${text}\n`);
-  try {
-    await mailer.sendMail({ from: process.env.SMTP_USER, to: process.env.NOTIFY_TO || process.env.SMTP_USER, subject, text });
-  } catch (e) { console.error('Имейлът не беше изпратен:', e.message); }
-}
+/* ---------- Известие по имейл (Microsoft Graph или SMTP, виж mailer.js) ---------- */
+const notify = require('./mailer').createNotifier();
 
 /* ---------- Ограничение на заявките: 5 на 10 минути от един IP ---------- */
 const hits = new Map();
@@ -214,7 +199,7 @@ const server = http.createServer(async (req, res) => {
         if (Object.keys(e).length) return json(res, 400, { errors: e });
         const item = { id: Date.now().toString(36), createdAt: new Date().toISOString(), status: 'new', ...v };
         await locked(async () => { const l = await readList('offers.json'); l.push(item); await writeList('offers.json', l); });
-        notify(`Заявка за оферта: ${v.company} (${v.name})`, offerText(v));
+        notify(`Заявка за оферта: ${v.company} (${v.name})`, offerText(v), v.email);
         return json(res, 200, { ok: true });
       }
 
@@ -223,7 +208,7 @@ const server = http.createServer(async (req, res) => {
         if (Object.keys(e).length) return json(res, 400, { errors: e });
         const item = { id: Date.now().toString(36), createdAt: new Date().toISOString(), ...v };
         await locked(async () => { const l = await readList('messages.json'); l.push(item); await writeList('messages.json', l); });
-        notify(`Ново запитване от ${v.name}`, [`Име: ${v.name}`, `Имейл: ${v.email}`, v.phone && `Телефон: ${v.phone}`, '', v.message]);
+        notify(`Ново запитване от ${v.name}`, [`Име: ${v.name}`, `Имейл: ${v.email}`, v.phone && `Телефон: ${v.phone}`, '', v.message], v.email);
         return json(res, 200, { ok: true });
       }
 
@@ -237,7 +222,7 @@ const server = http.createServer(async (req, res) => {
       });
       if (clash) return json(res, 409, { error: 'Slot taken' });
       notify(`Нова среща: ${v.date} ${v.time}, ${v.name}`, [`Тема: ${v.service}`, `Име: ${v.name}`, v.company && `Фирма: ${v.company}`,
-        `Имейл: ${v.email}`, `Телефон: ${v.phone}`, v.message && `\n${v.message}`]);
+        `Имейл: ${v.email}`, `Телефон: ${v.phone}`, v.message && `\n${v.message}`], v.email);
       return json(res, 200, { ok: true });
     }
     if (url.pathname.startsWith('/api/')) return json(res, 404, { error: 'Not found' });

@@ -16,8 +16,10 @@
 Записите отиват в `data/bookings.json` и `data/messages.json`.
 
 ## Известия по имейл (Microsoft 365)
-Задайте променливи на средата: `SMTP_HOST=smtp.office365.com`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASS`, `NOTIFY_TO`.
-Без тях известията се печатат в конзолата.
+Начин 1 (препоръчван): Microsoft Graph. В Microsoft Entra се прави приложение (App registration, Single tenant) с право Microsoft Graph, Application, `Mail.Send` и съгласие на админ. В Railway → Variables:
+`MS_TENANT_ID`, `MS_CLIENT_ID`, `MS_CLIENT_SECRET` (стойността на тайния ключ), `MAIL_FROM` (съществуваща пощенска кутия, от която тръгват писмата), `NOTIFY_TO` (един или повече адреси, разделени със запетая или `;`).
+Начин 2 (резервен): SMTP с `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `NOTIFY_TO`. Microsoft спира входа с парола за SMTP, затова не е за дълго.
+Без нито едно от двете известията само се печатат в конзолата. Кодът е в `mailer.js`.
 
 ## Лога (public/assets)
 - logo-light.svg / logo-dark.svg: вертикално лого за светъл и тъмен фон
