@@ -50,9 +50,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .nav-links a:hover::after,.nav-links a.active::after{transform:scaleX(1)}
 .nav .btn{--h:44px;font-size:14px}
 .social{display:flex;align-items:center;gap:8px;flex-shrink:0;margin-left:-8px}
-.social a{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);transition:background .25s,color .25s,border-color .25s,transform .3s var(--ease)}
-.social a svg{width:19px;height:19px}
-.social a:hover,.social a:focus-visible{background:var(--grad);border-color:transparent;color:#fff;transform:translateY(-2px)}
+.social a{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:0;color:#fff;transition:filter .25s,transform .3s var(--ease),box-shadow .25s}
+.social a svg{width:20px;height:20px}
+.social .fb{background:#1877F2}
+.social .fb svg{fill:currentColor;stroke:none}
+.social .ig{background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285AEB 90%)}
+.social a:hover,.social a:focus-visible{transform:translateY(-2px);filter:brightness(1.08) saturate(1.1);box-shadow:0 6px 14px -6px rgba(42,26,43,.45)}
+.social a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .menu-btn{display:none;margin-left:auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink)}
 .menu-btn span{display:block;width:18px;height:2px;margin:4px auto;background:currentColor;border-radius:2px;transition:transform .3s var(--ease),opacity .2s}
 .menu-open .menu-btn span:nth-child(1){transform:translateY(6px) rotate(45deg)}
