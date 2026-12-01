@@ -18,12 +18,12 @@ function createGraphSender(env, fetchImpl = fetch) {
     token = data.access_token; expires = Date.now() + (Number(data.expires_in) || 3600) * 1000;
     return token;
   }
-  return async function send({ to, subject, text }) {
+  return async function send({ to, subject, text, replyTo }) {
     const recipients = String(to).split(/[;,]/).map(s => s.trim()).filter(Boolean).map(address => ({ emailAddress: { address } }));
     const res = await fetchImpl(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(from)}/sendMail`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${await getToken()}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: { subject, body: { contentType: 'Text', content: text }, toRecipients: recipients }, saveToSentItems: false }),
+      body: JSON.stringify({ message: { subject, body: { contentType: 'Text', content: text }, toRecipients: recipients, ...(replyTo ? { replyTo: [{ emailAddress: { address: replyTo } }] } : {}) }, saveToSentItems: true }),
     });
     if (!res.ok) { token = null; throw new Error(`Graph sendMail: ${res.status} ${(await res.text().catch(() => '')).slice(0, 300)}`); }
   };
@@ -36,7 +36,7 @@ function createSmtpSender(env) {
       host: env.SMTP_HOST, port: Number(env.SMTP_PORT) || 587, secure: false,
       auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
     });
-    return ({ to, subject, text }) => t.sendMail({ from: env.SMTP_USER, to, subject, text });
+    return ({ to, subject, text, replyTo }) => t.sendMail({ from: env.SMTP_USER, to, subject, text, ...(replyTo ? { replyTo } : {}) });
   } catch { console.warn('nodemailer липсва: SMTP известията са изключени.'); return null; }
 }
 
@@ -44,10 +44,12 @@ function createSmtpSender(env) {
 function createNotifier(env = process.env, fetchImpl = fetch) {
   const send = createGraphSender(env, fetchImpl) || createSmtpSender(env);
   const to = env.NOTIFY_TO || env.MAIL_FROM || env.SMTP_USER;
-  return async function notify(subject, lines) {
+  const okMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return async function notify(subject, lines, replyTo) {
+    replyTo = okMail.test(replyTo || '') ? replyTo : undefined; // отговор директно към клиента
     const text = lines.filter(Boolean).join('\n');
     if (!send || !to) return console.log(`[известие] ${subject}\n${text}\n`);
-    try { await send({ to, subject, text }); }
+    try { await send({ to, subject, text, replyTo }); }
     catch (e) { console.error('Имейлът не беше изпратен:', e.message); }
   };
 }

@@ -199,7 +199,7 @@ const server = http.createServer(async (req, res) => {
         if (Object.keys(e).length) return json(res, 400, { errors: e });
         const item = { id: Date.now().toString(36), createdAt: new Date().toISOString(), status: 'new', ...v };
         await locked(async () => { const l = await readList('offers.json'); l.push(item); await writeList('offers.json', l); });
-        notify(`Заявка за оферта: ${v.company} (${v.name})`, offerText(v));
+        notify(`Заявка за оферта: ${v.company} (${v.name})`, offerText(v), v.email);
         return json(res, 200, { ok: true });
       }
 
@@ -208,7 +208,7 @@ const server = http.createServer(async (req, res) => {
         if (Object.keys(e).length) return json(res, 400, { errors: e });
         const item = { id: Date.now().toString(36), createdAt: new Date().toISOString(), ...v };
         await locked(async () => { const l = await readList('messages.json'); l.push(item); await writeList('messages.json', l); });
-        notify(`Ново запитване от ${v.name}`, [`Име: ${v.name}`, `Имейл: ${v.email}`, v.phone && `Телефон: ${v.phone}`, '', v.message]);
+        notify(`Ново запитване от ${v.name}`, [`Име: ${v.name}`, `Имейл: ${v.email}`, v.phone && `Телефон: ${v.phone}`, '', v.message], v.email);
         return json(res, 200, { ok: true });
       }
 
@@ -222,7 +222,7 @@ const server = http.createServer(async (req, res) => {
       });
       if (clash) return json(res, 409, { error: 'Slot taken' });
       notify(`Нова среща: ${v.date} ${v.time}, ${v.name}`, [`Тема: ${v.service}`, `Име: ${v.name}`, v.company && `Фирма: ${v.company}`,
-        `Имейл: ${v.email}`, `Телефон: ${v.phone}`, v.message && `\n${v.message}`]);
+        `Имейл: ${v.email}`, `Телефон: ${v.phone}`, v.message && `\n${v.message}`], v.email);
       return json(res, 200, { ok: true });
     }
     if (url.pathname.startsWith('/api/')) return json(res, 404, { error: 'Not found' });
